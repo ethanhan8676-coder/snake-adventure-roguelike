@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#ffd8e5">
+  <title>贪吃大冒险</title>
+  <style>
+    :root{--ink:#49364f;--pink:#ff76a2;--pink2:#df4e80;--cream:#fffaf0;--green:#70c493}
+    *{box-sizing:border-box}html,body{min-height:100%}
+    body{margin:0;display:grid;place-items:start center;overflow-x:hidden;color:var(--ink);font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;background:linear-gradient(155deg,#ffd8e5,#fff3c9 52%,#d8f4e2);padding:14px 8px}
+    body.shake .board-wrap{animation:shake .18s linear} @keyframes shake{25%{transform:translate(4px,-2px)}50%{transform:translate(-4px,2px)}75%{transform:translate(3px,1px)}}
+    .app{width:min(97vw,600px);text-align:center}.title{margin:0 0 10px;color:#d94f7b;font-size:clamp(27px,7vw,41px);letter-spacing:3px;text-shadow:0 4px #fff,0 7px #efb5c8}
+    .card{padding:11px;border:4px solid #fff;border-radius:23px;background:#ffffffbd;box-shadow:0 8px #d4a3b6,0 15px 28px #77465c25}
+    .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:7px}.pill{display:flex;justify-content:center;align-items:center;gap:4px;min-height:36px;border:3px solid #f4c2d1;border-radius:12px;background:#fffaf3;box-shadow:inset 0 -3px #ffe6ed;font-size:12px;font-weight:900}
+    .subhud{display:grid;grid-template-columns:1.2fr 1fr .8fr;gap:6px;margin-bottom:7px}.mission,.rhythm,.body-status{padding:6px 8px;border:2px solid #c8e8d3;border-radius:10px;background:#f7fff8;font-size:11px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.body-status{border-color:#e1c9f2;background:#fcf7ff}
+    .settings{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:7px}.setting{display:flex;align-items:center;gap:4px;padding:5px 8px;border:2px solid #c8e8d3;border-radius:10px;background:#f8fff8;font-size:11px;font-weight:900}.setting select{min-width:0;flex:1;border:0;outline:0;color:var(--ink);background:transparent;font:inherit}
+    .board-wrap{position:relative;overflow:hidden;border:5px solid #684c70;border-radius:16px;background:#dff6d9;box-shadow:0 6px #c79dad;transition:border-color .5s,box-shadow .5s}.board-wrap.sky{border-color:#527fac;box-shadow:0 6px #91b9d8}
+    canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+    .boss-hud{position:absolute;z-index:3;left:50%;top:9px;width:min(72%,330px);transform:translateX(-50%);padding:6px 9px;border:3px solid #fff;border-radius:11px;background:#674e77e8;color:#fff;box-shadow:0 4px #493554;opacity:0;transition:.2s;pointer-events:none}.boss-hud.show{opacity:1}.boss-line{display:flex;justify-content:space-between;font-size:11px;font-weight:900}.boss-bar{height:8px;margin-top:4px;overflow:hidden;border-radius:5px;background:#3b3044}.boss-bar span{display:block;width:100%;height:100%;background:linear-gradient(90deg,#ff809f,#ffd15b);transition:width .2s}
+    .combo{position:absolute;z-index:3;right:10px;top:11px;color:#fff;text-align:right;font-weight:1000;text-shadow:0 2px 0 #7e4461;opacity:0;transform:scale(.8);transition:.15s}.combo.show{opacity:1;transform:scale(1)}.combo b{display:block;font-size:22px}.combo small{font-size:10px}
+    .toast{position:absolute;z-index:7;left:50%;top:58px;transform:translate(-50%,-10px);padding:7px 12px;border:3px solid #fff;border-radius:10px;color:#fff;background:#765b91;box-shadow:0 4px #55416f;font-size:12px;font-weight:900;opacity:0;pointer-events:none;transition:.18s;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}
+    .floaters{position:absolute;z-index:6;inset:0;pointer-events:none;overflow:hidden}.floater{position:absolute;color:#fff;font-weight:1000;font-size:18px;text-shadow:0 2px #a4476d;animation:float .75s ease-out forwards}@keyframes float{to{transform:translateY(-45px) scale(1.25);opacity:0}}
+    .overlay{position:absolute;z-index:5;inset:0;display:grid;place-items:center;padding:18px;background:#fff5e0d2;backdrop-filter:blur(2px);transition:opacity .16s}.overlay.hidden{opacity:0;pointer-events:none}.modal{width:min(90%,350px);max-height:92%;overflow:auto;padding:17px 14px 15px;border:4px solid #fff;border-radius:19px;background:#ffd5e3;box-shadow:0 8px #cc8ea5}.face{font-size:38px;line-height:1}.modal h2{margin:7px 0 4px;font-size:22px}.modal p{margin:0 0 11px;font-size:12px;font-weight:800;line-height:1.55}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0}.stat{padding:6px 3px;border-radius:9px;background:#fff9;font-size:10px;font-weight:900}.stat b{display:block;font-size:16px}
+    button{appearance:none;border:0;color:#fff;background:var(--pink);box-shadow:0 5px var(--pink2);font:inherit;font-weight:900;cursor:pointer}.start{padding:9px 25px;border-radius:11px}.start:active,.ability:active,.upgrade:active{transform:translateY(4px);box-shadow:0 1px var(--pink2)}
+    .upgrades{display:grid;gap:7px}.upgrade{width:100%;padding:9px;border-radius:11px;text-align:left;background:#8368a4;box-shadow:0 4px #5c4776}.upgrade b{display:block;font-size:13px}.upgrade small{font-size:10px;opacity:.9}
+    .tutorial-art{display:block;width:100%;height:auto;margin:7px 0;border:3px solid #fff;border-radius:13px;background:#dff4e5;image-rendering:pixelated}.tutorial-nav{display:flex;align-items:center;justify-content:center;gap:9px;margin:7px 0}.tutorial-prev{padding:6px 10px;border-radius:9px;background:#9b80b8;box-shadow:0 3px #705689}.tutorial-prev:disabled{opacity:.35}.tutorial-dots{font-size:11px;letter-spacing:3px;color:#b5668a}.tutorial-tag{display:inline-block;margin-bottom:3px;padding:3px 8px;border-radius:10px;background:#fff8;color:#82506b;font-size:10px;font-weight:1000}
+    .play-controls{display:flex;align-items:center;justify-content:center;gap:16px;margin:13px auto 3px}.joystick{position:relative;width:104px;height:104px;border:4px solid #fff;border-radius:50%;background:#ccebd7;box-shadow:0 6px #7fbd97,inset 0 0 0 4px #a6d9b9;touch-action:none;user-select:none}.joystick:before,.joystick:after{content:"";position:absolute;left:50%;top:50%;background:#8cc7a3;transform:translate(-50%,-50%)}.joystick:before{width:62px;height:3px}.joystick:after{width:3px;height:62px}.knob{position:absolute;z-index:2;left:50%;top:50%;width:46px;height:46px;border:4px solid #fff;border-radius:50%;background:#70c493;box-shadow:0 4px #4d9c6c;transform:translate(-50%,-50%);transition:transform .05s}.joystick.active .knob{transition:none}.abilities{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .ability{width:65px;height:58px;border-radius:13px;background:#8fcdec;box-shadow:0 5px #5b9fc3;font-size:9px;line-height:1.18}.ability.fire{background:#ff9871;box-shadow:0 5px #d96645}.ability.time{background:#a98bdd;box-shadow:0 5px #7655ac}.ability.electric{background:#f2c84d;box-shadow:0 5px #bd8f20}.ability.bomb{background:#7c667f;box-shadow:0 5px #56435a}.ability.shadow{background:#7283b7;box-shadow:0 5px #4c5d91}.ability:disabled{filter:grayscale(.72);opacity:.5;cursor:not-allowed}.ability strong{display:block;font-size:17px}.hint{margin:9px 0 0;font-size:10px;font-weight:800;opacity:.72}
+    @media(max-width:430px){body{padding:8px 5px}.card{padding:8px}.title{margin-bottom:7px}.pill{font-size:10px;min-height:33px}.play-controls{gap:8px}.joystick{width:88px;height:88px}.ability{width:57px;height:52px}.mission,.rhythm,.body-status{font-size:8px;padding:5px 3px}.settings{display:none}.overlay{padding:7px}.modal{padding:9px 10px 11px;max-height:97%}.modal h2{margin:3px 0;font-size:18px}.modal p{font-size:10px;line-height:1.35;margin-bottom:5px}.tutorial-art{width:82%;margin:3px auto}.tutorial-nav{margin:3px 0}.tutorial-prev{padding:4px 8px}.start{padding:7px 20px}}
+  </style>
+</head>
+<body data-game-state="{&quot;score&quot;:0,&quot;level&quot;:1,&quot;combo&quot;:0,&quot;length&quot;:4,&quot;build&quot;:&quot;待构筑&quot;,&quot;map&quot;:1,&quot;boss&quot;:&quot;&quot;,&quot;bossHp&quot;:0,&quot;frozen&quot;:false,&quot;timeStopped&quot;:false,&quot;electrified&quot;:false,&quot;food&quot;:true,&quot;energy&quot;:&quot;&quot;,&quot;energyDrops&quot;:0,&quot;iceCharges&quot;:0,&quot;fireCharges&quot;:0,&quot;timeCharges&quot;:0,&quot;electricCharges&quot;:0,&quot;rewinds&quot;:1,&quot;shield&quot;:0,&quot;poison&quot;:0,&quot;warnings&quot;:0,&quot;obstacles&quot;:0,&quot;shadows&quot;:0,&quot;tailBombs&quot;:0,&quot;selfOverlap&quot;:false,&quot;missionDone&quot;:false}">
+  <main class="app">
+    <h1 class="title">贪吃大冒险</h1>
+    <section class="card">
+      <div class="hud">
+        <div class="pill">♥ <span id="score">0</span></div>
+        <div class="pill">🔥 <span id="multiplier">×1</span></div>
+        <div class="pill">⭐ Lv.<span id="level">1</span></div>
+        <div class="pill">🪙 <span id="coins">80</span></div>
+      </div>
+      <div class="subhud">
+        <div class="mission" id="mission">🎯 达成 6 连击</div>
+        <div class="rhythm" id="rhythm">🌱 热身</div>
+        <div class="body-status" id="bodyStatus">🐍 4节 · 待构筑</div>
+      </div>
+      <div class="settings">
+        <label class="setting">🎨 皮肤 <select id="skin"><option value="berry">莓莓蛇</option><option value="mint">薄荷蛙</option><option value="lemon">柠檬鸭</option><option value="cloud" disabled="">🔒120币 云朵兔</option></select></label>
+        <label class="setting">⚡ 难度 <select id="difficulty"><option value="cozy">悠闲</option><option value="normal">标准</option><option value="challenge">挑战</option></select></label>
+      </div>
+      <div class="board-wrap" id="boardWrap">
+        <canvas id="game" width="480" height="480" tabindex="0" aria-label="游戏区域"></canvas>
+        <div class="boss-hud" id="bossHud"><div class="boss-line"><span id="bossName">Boss</span><span id="bossHpText">♥♥♥</span></div><div class="boss-bar"><span id="bossBar"></span></div></div>
+        <div class="combo" id="combo"><b>0 连击</b><small>倍率 ×1.0</small></div>
+        <div class="toast" id="toast"></div><div class="floaters" id="floaters"></div>
+        <div class="overlay" id="overlay">
+          <div class="modal">
+            <div class="face" id="face" style="display: none;">🐸</div><h2 id="message">蛇身是武器</h2>
+            <p id="detail">吃食物变长，用围圈、断尾和元素技能击败 Boss。</p>
+            <div id="modalExtra"><span class="tutorial-tag">01 · 核心目标</span><canvas class="tutorial-art" id="tutorialArt" width="300" height="135"></canvas><div class="tutorial-nav"><button class="tutorial-prev" id="tutorialPrev" disabled="">上一页</button><span class="tutorial-dots">●○○○○</span></div></div><button class="start" id="start" style="display: inline-block;">下一页</button>
+          </div>
+        </div>
+      </div>
+      <div class="play-controls">
+        <div class="joystick" id="joystick" aria-label="虚拟摇杆"><div class="knob" id="knob"></div></div>
+        <div class="abilities">
+          <button class="ability" id="abilityIce" disabled=""><strong>❄️</strong>冰冻 <span id="iceCount">×0</span></button>
+          <button class="ability fire" id="abilityFire" disabled=""><strong>🔥</strong>喷火 <span id="fireCount">×0</span></button>
+          <button class="ability time" id="abilityTime" disabled=""><strong>⏳</strong>时停 <span id="timeCount">×0</span></button>
+          <button class="ability electric" id="abilityElectric" disabled=""><strong>⚡</strong>带电 <span id="electricCount">×0</span></button>
+          <button class="ability bomb" id="abilityBomb" disabled=""><strong>💣</strong>断尾 <span>−3</span></button>
+          <button class="ability shadow" id="abilityShadow" disabled=""><strong>👻</strong>分身 <span>−5</span></button>
+        </div>
+      </div>
+      <p class="hint">蛇身可穿过 · E冰冻 F喷火 T时停 Q带电 X断尾 C分身 · 空格暂停</p>
+    </section>
+  </main>
+  <script>
+    'use strict';
+    const $=s=>document.querySelector(s),canvas=$('#game'),ctx=canvas.getContext('2d'),scoreEl=$('#score'),multiplierEl=$('#multiplier'),levelEl=$('#level'),coinsEl=$('#coins'),missionEl=$('#mission'),rhythmEl=$('#rhythm'),bodyStatusEl=$('#bodyStatus'),skinSelect=$('#skin'),difficultySelect=$('#difficulty'),boardWrap=$('#boardWrap'),bossHud=$('#bossHud'),bossNameEl=$('#bossName'),bossHpText=$('#bossHpText'),bossBar=$('#bossBar'),comboEl=$('#combo'),toastEl=$('#toast'),floaters=$('#floaters'),overlay=$('#overlay'),faceEl=$('#face'),messageEl=$('#message'),detailEl=$('#detail'),modalExtra=$('#modalExtra'),startBtn=$('#start'),iceBtn=$('#abilityIce'),fireBtn=$('#abilityFire'),timeBtn=$('#abilityTime'),electricBtn=$('#abilityElectric'),bombBtn=$('#abilityBomb'),shadowBtn=$('#abilityShadow'),iceCountEl=$('#iceCount'),fireCountEl=$('#fireCount'),timeCountEl=$('#timeCount'),electricCountEl=$('#electricCount'),joystick=$('#joystick'),knob=$('#knob');
+    const SIZE=20,CELL=24,SPEEDS={cozy:235,normal:190,challenge:140},BOSS_SPEED={cozy:.68,normal:.86,challenge:1.05};
+    const SKINS={
+      berry:{name:'莓莓蛇',cost:0,emoji:'🐍',a:'#ff84aa',b:'#ffb0c5',edge:'#d85e87',spot:'#ffd5e0',nose:'#ef557f'},
+      mint:{name:'薄荷蛙',cost:30,emoji:'🐸',a:'#70d39e',b:'#9ae7ba',edge:'#3ea673',spot:'#d8f8e5',nose:'#ef7389'},
+      lemon:{name:'柠檬鸭',cost:70,emoji:'🐤',a:'#ffd45b',b:'#ffe795',edge:'#d8a62e',spot:'#fff5c9',nose:'#f08b4f'},
+      cloud:{name:'云朵兔',cost:120,emoji:'🐰',a:'#a9cfff',b:'#d6e7ff',edge:'#6d9cd2',spot:'#fff',nose:'#ef8fa6'}
+    };
+    const MAPS=[{name:'甜点花园',bg1:'#e8f9df',bg2:'#d8f1d2',food:'berry'},{name:'云端天空',bg1:'#c9edff',bg2:'#b7e2fa',food:'star'}];
+    const UPGRADE_POOL=[
+      {id:'flame',name:'🔥 烈焰心法',desc:'喷火长度 +1，强化冰火流',apply:()=>{mods.fireLength++;gainBuild('冰火')}},
+      {id:'freeze',name:'❄️ 永冻核心',desc:'冰冻时间 +1 秒',apply:()=>{mods.freezeDuration+=1000;gainBuild('冰火')}},
+      {id:'electric',name:'⚡ 超导蛇鳞',desc:'全身带电时间 +1 秒',apply:()=>{mods.electricDuration+=1000;gainBuild('电链')}},
+      {id:'poison',name:'☣️ 毒雾腺体',desc:'移动轨迹会持续伤害 Boss',apply:()=>{mods.poison++;gainBuild('毒雾')}},
+      {id:'circle',name:'⭕ 围猎本能',desc:'闭合围圈伤害 +1',apply:()=>{mods.enclose++;gainBuild('围杀')}},
+      {id:'bomb',name:'💣 爆破尾节',desc:'断尾爆破半径 +1',apply:()=>{mods.bombRadius++;gainBuild('断尾')}},
+      {id:'shadow',name:'👻 影子协同',desc:'分身伤害 +1，持续更久',apply:()=>{mods.shadowPower++;gainBuild('分身')}},
+      {id:'long',name:'🐍 吞噬成长',desc:'立即增长 4 节，长度提高伤害',apply:()=>{growSnake(4);mods.longPower++;gainBuild('长身')}},
+      {id:'short',name:'🪶 灵巧蜕皮',desc:'减少 3 节，移动间隔 -10%',apply:()=>{trimSnake(3);mods.speed*=.9;gainBuild('短身')}},
+      {id:'time',name:'⏳ 时间结晶',desc:'获得 1 次时停，时停 +0.5 秒',apply:()=>{timeCharges++;mods.timeBonus+=500;gainBuild('时停')}},
+      {id:'shield',name:'🛡️ 可控风险',desc:'获得 1 层护盾',apply:()=>shield++},
+      {id:'combo',name:'🔥 热血节拍',desc:'连击宽限 +1.5 秒，电链更强',apply:()=>{mods.combo+=1500;gainBuild('连击')}}
+    ];
+    const MISSIONS=[
+      {text:'存活 45 秒',check:()=>elapsed>=45},
+      {text:'达成 6 连击',check:()=>maxCombo>=6},
+      {text:'收集 12 个食物',check:()=>foodCount>=12},
+      {text:'击败 1 只 Boss',check:()=>bossKills>=1},
+      {text:'获得 80 分',check:()=>score>=80}
+    ];
+    let store=JSON.parse(localStorage.getItem('snakeAdventureStore')||'{"coins":0,"best":0,"unlocked":["berry"],"runs":[],"achievements":[]}');
+    if(!Array.isArray(store.unlocked))store.unlocked=['berry'];if(!store.unlocked.includes('berry'))store.unlocked.push('berry');
+    let skinName=localStorage.getItem('berrySnakeSkin')||'berry',difficulty=localStorage.getItem('berrySnakeDifficulty')||'cozy';
+    if(!store.unlocked.includes(skinName))skinName='berry';if(!SPEEDS[difficulty])difficulty='cozy';
+    function fillSkins(){skinSelect.innerHTML='';Object.entries(SKINS).forEach(([id,s])=>{const o=document.createElement('option'),owned=store.unlocked.includes(id);o.value=id;o.textContent=(owned?'':`🔒${s.cost}币 `)+s.name;o.disabled=!owned;skinSelect.appendChild(o)});skinSelect.value=skinName}
+    fillSkins();difficultySelect.value=difficulty;coinsEl.textContent=store.coins;
+
+    let snake,prevSnake,dir,nextDir,inputQueue,food,powerDrops=[],powerDrop=null,projectiles,particles,boss,score,mapIndex,nextBossScore,iceCharges,fireCharges,timeCharges,electricCharges,rewinds,timer,lastStepAt,lastFrame,playing=false,paused=false,transitioning=false,slowUntil=0,firePauseUntil=0,timeStopUntil=0,electricUntil=0,electricHitCooldown=0,playerInvulnUntil=0,startedAt=0,elapsed=0,foodCount=0,combo=0,maxCombo=0,lastEatAt=0,bossKills=0,level=1,nextLevelFood=4,mission,missionDone=false,rhythmIndex=0,lastRuleAt=0,rule='normal',history=[],mods,buildTags={},poisonBalls=[],warnings=[],obstacles=[],flames=[],lightning=[],shadows=[],trail=[],tailBombs=[],shield=0,enclosureCooldown=0,poisonTick=0,tutorialPage=0,tutorialDone=false;
+    let audioCtx;
+    function sound(type){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);const f={eat:620,hit:170,fail:90,level:840,shoot:420,rewind:260}[type]||440;o.frequency.setValueAtTime(f,audioCtx.currentTime);if(type==='eat')o.frequency.exponentialRampToValueAtTime(880,audioCtx.currentTime+.08);if(type==='fail')o.frequency.exponentialRampToValueAtTime(45,audioCtx.currentTime+.25);g.gain.setValueAtTime(.07,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(type==='fail'?.3:.12));o.start();o.stop(audioCtx.currentTime+(type==='fail'?.31:.13))}catch(e){}}
+    function vibrate(pattern){if(navigator.vibrate)navigator.vibrate(pattern)}
+    function shake(){document.body.classList.remove('shake');void document.body.offsetWidth;document.body.classList.add('shake')}
+    function floatText(text,x,y,color='#fff'){const e=document.createElement('span');e.className='floater';e.textContent=text;e.style.left=(x/480*100)+'%';e.style.top=(y/480*100)+'%';e.style.color=color;floaters.appendChild(e);setTimeout(()=>e.remove(),800)}
+    function showToast(text,time=1300){toastEl.textContent=text;toastEl.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.classList.remove('show'),time)}
+    function saveStore(){localStorage.setItem('snakeAdventureStore',JSON.stringify(store))}
+    function growSnake(count){for(let i=0;i<count;i++)snake.push({...snake[snake.length-1]});prevSnake=snake.map(p=>({...p}))}
+    function trimSnake(count){snake.splice(Math.max(4,snake.length-count));prevSnake=snake.map(p=>({...p}))}
+    function gainBuild(name){buildTags[name]=(buildTags[name]||0)+1}
+    function buildName(){const list=Object.entries(buildTags).sort((a,b)=>b[1]-a[1]);return list.length?list[0][0]+'流':'待构筑'}
+    function emptyCell(away=0){let p,n=0;do{p={x:Math.floor(Math.random()*SIZE),y:Math.floor(Math.random()*SIZE)};n++}while(n<500&&(snake.some(s=>s.x===p.x&&s.y===p.y)||(food&&food.x===p.x&&food.y===p.y)||powerDrops.some(d=>d.x===p.x&&d.y===p.y)||Math.abs(p.x-snake[0].x)+Math.abs(p.y-snake[0].y)<away));return p}
+    function spawnFood(){const p=emptyCell(4),r=Math.random()*(rule==='rich'?.55:1);food={...p,type:r<.13?'gold':r<.25?'clock':'normal',born:performance.now()}}
+    function resetGame(){
+      clearInterval(timer);snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10},{x:5,y:10}];prevSnake=snake.map(p=>({...p}));dir=nextDir={x:1,y:0};inputQueue=[];food=null;powerDrops=[];projectiles=[];particles=[];poisonBalls=[];warnings=[];obstacles=[];flames=[];lightning=[];shadows=[];trail=[];tailBombs=[];boss=null;score=0;mapIndex=0;nextBossScore=10;iceCharges=0;fireCharges=0;timeCharges=0;electricCharges=0;rewinds=1;shield=0;playing=false;paused=false;transitioning=false;slowUntil=0;firePauseUntil=0;timeStopUntil=0;electricUntil=0;electricHitCooldown=0;playerInvulnUntil=0;elapsed=0;foodCount=0;combo=0;maxCombo=0;lastEatAt=0;bossKills=0;level=1;nextLevelFood=4;rhythmIndex=0;lastRuleAt=0;rule='normal';history=[];buildTags={};enclosureCooldown=0;poisonTick=0;mods={speed:1,score:1,drop:1,combo:0,risk:0,fireLength:0,freezeDuration:3000,bossHpReduction:0,electricDuration:0,poison:0,enclose:0,bombRadius:0,shadowPower:0,longPower:0,timeBonus:0};mission=MISSIONS[Math.floor(Math.random()*MISSIONS.length)];missionDone=false;boardWrap.classList.remove('sky');bossHud.classList.remove('show');comboEl.classList.remove('show');spawnFood();updateUi();lastStepAt=performance.now()
+    }
+    function startGame(){resetGame();playing=true;startedAt=performance.now();overlay.classList.add('hidden');modalExtra.innerHTML='';startBtn.textContent='重新开始';runTimer();canvas.focus()}
+    function currentDelay(){const phase=elapsed>=60?.82:elapsed>=40?.9:elapsed>=20?.96:1;const ruleBoost=rule==='rush'?.88:1;return SPEEDS[difficulty]*mods.speed*phase*ruleBoost}
+    function runTimer(){clearInterval(timer);lastStepAt=performance.now();timer=setTimeout(logicTick,currentDelay())}
+    function scheduleTick(){clearTimeout(timer);timer=setTimeout(logicTick,currentDelay())}
+    function updateUi(){
+      scoreEl.textContent=Math.floor(score);multiplierEl.textContent='×'+getMultiplier().toFixed(1).replace('.0','');levelEl.textContent=level;coinsEl.textContent=store.coins;iceCountEl.textContent='×'+iceCharges;fireCountEl.textContent='×'+fireCharges;timeCountEl.textContent='×'+timeCharges;electricCountEl.textContent='×'+electricCharges;
+      iceBtn.disabled=!playing||!boss||iceCharges<1;fireBtn.disabled=!playing||!boss||fireCharges<1;timeBtn.disabled=!playing||!boss||timeCharges<1;electricBtn.disabled=!playing||!boss||electricCharges<1;bombBtn.disabled=!playing||!boss||snake.length<7;shadowBtn.disabled=!playing||!boss||snake.length<9;faceEl.textContent=SKINS[skinName].emoji;
+      missionEl.textContent=(missionDone?'✅ ':'🎯 ')+mission.text;rhythmEl.textContent=elapsed<20?'🌱 热身':elapsed<40?'🍬 变化加速':elapsed<60?'⚡ 危险升温':'🔥 极限冒险';
+      bodyStatusEl.textContent='🐍 '+snake.length+'节 · '+buildName();
+      comboEl.classList.toggle('show',combo>=2);comboEl.innerHTML='<b>'+combo+' 连击</b><small>倍率 ×'+getMultiplier().toFixed(1)+'</small>';
+      if(boss){bossHud.classList.add('show');bossNameEl.textContent=boss.name;bossHpText.textContent='HP '+Math.max(0,boss.hp).toFixed(1).replace('.0','')+'/'+boss.maxHp;bossBar.style.width=(Math.max(0,boss.hp)/boss.maxHp*100)+'%'}else bossHud.classList.remove('show');
+      document.body.dataset.gameState=JSON.stringify({score:Math.floor(score),level,combo,length:snake.length,build:buildName(),map:mapIndex+1,boss:boss?boss.type:'',bossHp:boss?Number(boss.hp.toFixed(1)):0,frozen:!!(boss&&performance.now()<boss.freezeUntil),timeStopped:performance.now()<timeStopUntil,electrified:performance.now()<electricUntil,food:!!food,energy:powerDrops.map(d=>d.type).join(','),energyDrops:powerDrops.length,iceCharges,fireCharges,timeCharges,electricCharges,rewinds,shield,poison:poisonBalls.length,warnings:warnings.length,obstacles:obstacles.length,shadows:shadows.length,tailBombs:tailBombs.length,selfOverlap:snake.some((s,i)=>i>0&&s.x===snake[0].x&&s.y===snake[0].y),missionDone})
+    }
+    function getDanger(){const h=snake[0],wall=Math.min(h.x,h.y,SIZE-1-h.x,SIZE-1-h.y);let d=wall<=1?1:wall<=2?.5:0;if(boss&&dist(boss.x,boss.y,h.x+.5,h.y+.5)<3.2)d=Math.max(d,1);return d}
+    function getMultiplier(){return Math.min(5,mods.score+Math.floor(combo/3)*.5+getDanger()*(rule==='danger'?1.5:.75))}
+    function queueDirection(x,y){if(!playing||paused)return;const last=inputQueue.length?inputQueue[inputQueue.length-1]:nextDir;if(last.x===x&&last.y===y||last.x===-x&&last.y===-y)return;if(inputQueue.length<3)inputQueue.push({x,y})}
+    function captureHistory(){history.push({snake:snake.map(p=>({...p})),prev:prevSnake.map(p=>({...p})),dir:{...dir},nextDir:{...nextDir},score,food:food?{...food}:null,powers:powerDrops.map(p=>({...p}))});if(history.length>20)history.shift()}
+    function logicTick(){
+      if(!playing||paused||transitioning)return;
+      if(performance.now()<firePauseUntil){clearTimeout(timer);timer=setTimeout(logicTick,Math.max(20,firePauseUntil-performance.now()));return}
+      scheduleTick();elapsed=(performance.now()-startedAt)/1000;captureHistory();
+      if(inputQueue.length)nextDir=inputQueue.shift();dir=nextDir;prevSnake=snake.map(p=>({...p}));
+      const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y},eats=food&&head.x===food.x&&head.y===food.y,getsPower=powerDrops.find(d=>head.x===d.x&&head.y===d.y);
+      if(head.x<0||head.y<0||head.x>=SIZE||head.y>=SIZE||obstacles.some(o=>o.x===head.x&&o.y===head.y)){hitPlayer('撞到啦！',true);return}
+      snake.unshift(head);
+      if(eats)eatFood(head);else snake.pop();
+      if(getsPower)collectPower(getsPower,head);
+      trail.unshift({x:head.x+.5,y:head.y+.5,time:performance.now()});trail=trail.filter(p=>performance.now()-p.time<4200).slice(0,28);updateShadows();checkEnclosure();
+      if(combo&&performance.now()-lastEatAt>5000+mods.combo){combo=0;updateUi()}
+      updateRhythm();checkMission();lastStepAt=performance.now()
+    }
+    function eatFood(head){
+      foodCount++;combo++;maxCombo=Math.max(maxCombo,combo);lastEatAt=performance.now();const base=food.type==='gold'?5:food.type==='clock'?2:1,points=Math.ceil(base*getMultiplier());score+=points;sound('eat');vibrate(18);burst(head.x+.5,head.y+.5,food.type==='gold'?'#ffd75e':'#ff86ad',14);floatText('+'+points,head.x*CELL,head.y*CELL,food.type==='gold'?'#ffe45e':'#fff');
+      if(food.type==='clock'){startedAt+=5000;timeCharges++;showToast('⏳ 时间果：获得 1 次时停')}else if(food.type==='gold'){mods.risk+=.04;showToast('🪙 高分金币！但 Boss 永久加速 4%')}
+      food=null;
+      if(score>=nextBossScore&&!boss)spawnBoss();else spawnFood();
+      if(foodCount>=nextLevelFood&&!boss){level++;nextLevelFood+=4+level;chooseUpgrade()}
+      if(combo===5)showToast('🔥 5 连击！危险倍率已提升');updateBest();updateUi()
+    }
+    function collectPower(drop,head){const type=drop.type;powerDrops=powerDrops.filter(d=>d!==drop);if(type==='ice')iceCharges++;else if(type==='fire')fireCharges++;else if(type==='electric')electricCharges++;else if(type==='time')timeCharges++;else rewinds++;const color={ice:'#dff8ff',fire:'#ffb06f',electric:'#fff08a',time:'#d7c4ff'}[type]||'#fff';burst(head.x+.5,head.y+.5,color,16);sound('level');showToast(type==='ice'?'🔵 蓝果：可冰冻':type==='fire'?'🔴 红果：可喷火':type==='electric'?'🟡 电球：全身带电 5 秒':type==='time'?'🟣 时果：可停住战场':'⏪ 获得时光碎片');updateUi()}
+    function pointInPolygon(x,y,points){let inside=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[i],b=points[j];if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)inside=!inside}return inside}
+    function checkEnclosure(){if(!boss||performance.now()<enclosureCooldown||snake.length<8)return;const h=snake[0];for(let i=7;i<snake.length;i++){if(Math.abs(h.x-snake[i].x)+Math.abs(h.y-snake[i].y)<=1){const ring=snake.slice(0,i+1).map(p=>({x:p.x+.5,y:p.y+.5}));if(pointInPolygon(boss.x,boss.y,ring)){const area=Math.abs(ring.reduce((sum,p,j)=>sum+p.x*ring[(j+1)%ring.length].y-ring[(j+1)%ring.length].x*p.y,0))/2,damage=2+mods.enclose+(area<28?2:area<45?1:0);enclosureCooldown=performance.now()+2200;burst(boss.x,boss.y,'#b8ff9a',36);showToast('⭕ 围猎成功！小圈高伤害');damageBoss(damage);break}}}}
+    function activeShadows(){return shadows.filter(s=>performance.now()<s.expireAt)}
+    function updateShadows(){const now=performance.now();for(const s of shadows){s.queue.push({x:snake[0].x+.5,y:snake[0].y+.5});if(s.queue.length>3){const p=s.queue.shift(),dx=p.x-s.x,dy=p.y-s.y;s.dir=Math.abs(dx)>Math.abs(dy)?{x:Math.sign(dx),y:0}:dy?{x:0,y:Math.sign(dy)}:s.dir;s.x=p.x;s.y=p.y}if(boss&&now<s.electricUntil&&now>=s.hitCooldown&&dist(s.x,s.y,boss.x,boss.y)<.82){s.hitCooldown=now+900;damageBoss(.4*(1+mods.shadowPower));if(boss)boss.stunUntil=Math.max(boss.stunUntil,now+480);showToast('👻⚡ 分身电击：40% 伤害与麻痹')}poisonBalls=poisonBalls.filter(b=>dist(b.x,b.y,s.x,s.y)>.72)}shadows=shadows.filter(s=>now<s.expireAt)}
+    function useTimeStop(){if(!playing||!boss||paused||timeCharges<1)return;timeCharges--;const copy=activeShadows().length>0?1.4:1;timeStopUntil=performance.now()+(2000+mods.timeBonus)*copy;burst(snake[0].x+.5,snake[0].y+.5,'#dfd3ff',28);sound('rewind');showToast(copy>1?'👻⏳ 分身同步时停，时长 +40%':'⏳ 时停！只有你能移动',1600);updateUi()}
+    function queueTailBomb(x,y,scale=1,delay=1500){tailBombs.push({x,y,scale,radius:3+mods.bombRadius,explodeAt:performance.now()+delay})}
+    function useTailBomb(){if(!playing||!boss||paused||snake.length<7)return;const removed=snake.splice(-3),tail=removed[removed.length-1];prevSnake=snake.map(p=>({...p}));queueTailBomb(tail.x+.5,tail.y+.5,1);activeShadows().forEach(s=>queueTailBomb(s.x,s.y,.4,1900));showToast('💣 断尾已点燃，1.5 秒后爆炸！');gainBuild('断尾');updateUi()}
+    function useShadow(){if(!playing||!boss||paused||snake.length<9)return;trimSnake(5);const h=snake[0];shadows.push({x:h.x+.5,y:h.y+.5,dir:{...dir},queue:[],expireAt:performance.now()+7000, electricUntil:0,hitCooldown:0});burst(h.x+.5,h.y+.5,'#b8c8ff',26);showToast('👻 分身将复制你接下来的移动和攻击');gainBuild('分身');updateUi()}
+    function useElectric(){if(!playing||!boss||paused||electricCharges<1)return;electricCharges--;electricUntil=performance.now()+5000+mods.electricDuration;activeShadows().forEach(s=>s.electricUntil=performance.now()+(5000+mods.electricDuration)*.4);burst(snake[0].x+.5,snake[0].y+.5,'#fff36b',30);showToast('⚡ 全身带电 5 秒：用蛇头冲撞 Boss！',1800);gainBuild('电链');updateUi()}
+    function chooseUpgrade(){paused=true;clearTimeout(timer);sound('level');vibrate([25,30,25]);const picks=[...UPGRADE_POOL].sort(()=>Math.random()-.5).slice(0,3);faceEl.textContent='✨';messageEl.textContent='等级提升！';detailEl.textContent='选择一项本局强化';modalExtra.innerHTML='<div class="upgrades">'+picks.map((u,i)=>`<button class="upgrade" data-up="${i}"><b>${u.name}</b><small>${u.desc}</small></button>`).join('')+'</div>';startBtn.style.display='none';overlay.classList.remove('hidden');modalExtra.querySelectorAll('.upgrade').forEach((b,i)=>b.onclick=()=>{picks[i].apply();paused=false;modalExtra.innerHTML='';startBtn.style.display='inline-block';overlay.classList.add('hidden');showToast('✨ 已获得：'+picks[i].name);updateUi();scheduleTick()})}
+    function updateRhythm(){
+      const next=Math.floor(elapsed/15);if(next>rhythmIndex){rhythmIndex=next;const rules=['normal','danger','rush','rich'];rule=rules[next%rules.length];const msg={normal:'🌿 规则恢复平稳',danger:'💥 贴近危险额外 ×1.5',rush:'⚡ 疾速时刻开始',rich:'🍓 稀有食物出现率提升'}[rule];showToast(msg,1800)}
+    }
+    function checkMission(){if(!missionDone&&mission.check()){missionDone=true;store.coins+=15;saveStore();sound('level');showToast('✅ 目标完成！金币 +15',1900);updateUi()}}
+    function updateBest(){if(score>store.best){store.best=Math.floor(score);saveStore()}}
+    function spawnBoss(){const second=mapIndex===1,maxHp=Math.max(3,(second?7:5)-mods.bossHpReduction);boss={type:second?'owl':'slime',name:second?'风暴猫头鹰':'布丁史莱姆',x:second?15.5:10,y:second?5:9.5,vx:0,vy:0,targetX:second?15.5:10,targetY:second?5:9.5,hp:maxHp,maxHp,freezeUntil:0,stunUntil:0,invulnUntil:0,poisonTimer:0,obstacleTimer:0,energyTimer:0,moveTimer:0,angle:0};poisonBalls=[];warnings=[];obstacles=[];powerDrops=[];spawnPowerDrop('ice');spawnPowerDrop('fire');if(!food)spawnFood();shake();vibrate([60,40,80]);showToast(second?'⚡ 风暴猫头鹰：躲技能，找角度！':'🍮 能量会持续刷新，先控制再输出！',2200);updateUi()}
+    function spawnPowerDrop(type){if(powerDrops.length>=3)return;const p=emptyCell(4),types=['ice','fire','electric','time'];powerDrops.push({...p,type:type||types[Math.floor(Math.random()*types.length)],expireAt:performance.now()+14000})}
+    function updateBoss(dt,now){
+      if(!boss||paused||transitioning)return;
+      powerDrops=powerDrops.filter(d=>now<d.expireAt);boss.energyTimer+=dt;if(boss.energyTimer>=3.2*mods.drop){boss.energyTimer=0;spawnPowerDrop()}
+      if(now<timeStopUntil){warnings.forEach(w=>{w.activateAt+=dt*1000;w.expireAt+=dt*1000});obstacles.forEach(o=>o.expireAt+=dt*1000);updateProjectiles(dt,now);applyPoisonTrail(now);updateUi();return}
+      const h=snake[0],frozen=now<boss.freezeUntil,stunned=now<boss.stunUntil,factor=BOSS_SPEED[difficulty]*(1+Math.min(.3,elapsed/240)+mods.risk);boss.angle+=dt;boss.moveTimer+=dt;
+      if(!frozen&&!stunned){
+        boss.poisonTimer+=dt;boss.obstacleTimer+=dt;
+        if(boss.poisonTimer>=5/factor){boss.poisonTimer=0;shootPoison()}
+        if(boss.obstacleTimer>=8/factor){boss.obstacleTimer=0;warnObstacles(now)}
+        if(boss.moveTimer>=6){boss.moveTimer=0;const spots=mapIndex?[{x:4,y:5},{x:15,y:5},{x:10,y:14}]:[{x:10,y:5},{x:5,y:13},{x:15,y:13}];const spot=spots[Math.floor(Math.random()*spots.length)];boss.targetX=spot.x;boss.targetY=spot.y}
+        const d=normal(boss.targetX-boss.x,boss.targetY-boss.y);boss.vx+=(d.x*.72*factor-boss.vx)*dt*2;boss.vy+=(d.y*.72*factor-boss.vy)*dt*2;boss.x+=boss.vx*dt;boss.y+=boss.vy*dt
+      }else boss.vx=boss.vy=0;
+      if(dist(boss.x,boss.y,h.x+.5,h.y+.5)<.82){if(now<electricUntil&&now>=electricHitCooldown){electricHitCooldown=now+850;damageBoss(1);if(boss)boss.stunUntil=Math.max(boss.stunUntil,now+1200);burst(h.x+.5,h.y+.5,'#fff36b',28);showToast('⚡ 带电冲撞！Boss 麻痹 1.2 秒');return}burst(h.x+.5,h.y+.5,'#ff7799',24);hitPlayer('撞上 Boss 了！');return}
+      updateProjectiles(dt,now);updateHazards(dt,now);applyPoisonTrail(now);updateUi()
+    }
+    function applyPoisonTrail(now){if(!boss||mods.poison<1||now<poisonTick)return;const near=trail.some(p=>dist(p.x,p.y,boss.x,boss.y)<1);if(near){poisonTick=now+Math.max(500,1300-mods.poison*180);burst(boss.x,boss.y,'#8fe47c',14);damageBoss(1);showToast('☣️ Boss 踩中毒雾轨迹')}}
+    function shootPoison(){if(!boss)return;const h=snake[0],lead=3+(mapIndex?1:0),tx=h.x+.5+dir.x*lead,ty=h.y+.5+dir.y*lead,d=normal(tx-boss.x,ty-boss.y),speed=mapIndex?4.4:3.8;poisonBalls.push({x:boss.x,y:boss.y,vx:d.x*speed,vy:d.y*speed,life:5});showToast('☠️ Boss 预判了你的路线！',850)}
+    function warnObstacles(now){const h=snake[0],cells=[];for(let i=1;i<=3+(mapIndex?1:0);i++){const side=i%2?1:-1,x=Math.max(1,Math.min(SIZE-2,h.x+dir.x*(i+2)-dir.y*side)),y=Math.max(1,Math.min(SIZE-2,h.y+dir.y*(i+2)+dir.x*side));if(!snake.some(s=>s.x===x&&s.y===y)&&!cells.some(c=>c.x===x&&c.y===y))cells.push({x,y})}warnings.push(...cells.map(c=>({...c,activateAt:now+2000,expireAt:now+8000})));showToast('⚠️ 红格将在 2 秒后封锁！',1500)}
+    function updateHazards(dt,now){
+      for(const p of poisonBalls){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(dist(p.x,p.y,snake[0].x+.5,snake[0].y+.5)<.58){p.life=0;hitPlayer('被毒球击中了！')}}
+      poisonBalls=poisonBalls.filter(p=>p.life>0&&p.x>-1&&p.y>-1&&p.x<SIZE+1&&p.y<SIZE+1);
+      const ready=warnings.filter(w=>now>=w.activateAt);warnings=warnings.filter(w=>now<w.activateAt);for(const w of ready)if(!obstacles.some(o=>o.x===w.x&&o.y===w.y))obstacles.push({x:w.x,y:w.y,expireAt:w.expireAt});
+      const bombs=tailBombs.filter(b=>now>=b.explodeAt);tailBombs=tailBombs.filter(b=>now<b.explodeAt);for(const b of bombs)explodeTailBomb(b);
+      obstacles=obstacles.filter(o=>now<o.expireAt);flames=flames.filter(f=>now<f.expireAt)
+    }
+    function explodeTailBomb(b){burst(b.x,b.y,b.scale<1?'#b8c8ff':'#ffcf6e',Math.ceil(48*b.scale));obstacles=obstacles.filter(o=>dist(o.x+.5,o.y+.5,b.x,b.y)>b.radius);poisonBalls=poisonBalls.filter(p=>dist(p.x,p.y,b.x,b.y)>b.radius);if(boss&&dist(boss.x,boss.y,b.x,b.y)<=b.radius)damageBoss((2+Math.floor((snake.length-4)/8))*b.scale);shake();sound('hit');showToast(b.scale<1?'👻💥 分身复制爆破（40%）':'💥 断尾爆破！')}
+    function chooseEscapeDirection(){const choices=[{x:-dir.y,y:dir.x},{x:dir.y,y:-dir.x},{x:-dir.x,y:-dir.y}];const safe=choices.find(d=>{const x=snake[0].x+d.x,y=snake[0].y+d.y;return x>=0&&y>=0&&x<SIZE&&y<SIZE&&!obstacles.some(o=>o.x===x&&o.y===y)});if(safe){dir=nextDir=safe;inputQueue=[]}}
+    function hitPlayer(title,blocked=false){if(performance.now()<playerInvulnUntil)return;if(shield>0){shield--;playerInvulnUntil=performance.now()+900;shake();vibrate(45);showToast('🛡️ 护盾挡住了伤害！');if(blocked)chooseEscapeDirection();updateUi();return}if(snake.length>=8){const lost=Math.floor(snake.length/2);trimSnake(lost);playerInvulnUntil=performance.now()+1500;burst(snake[0].x+.5,snake[0].y+.5,'#ffcc8e',30);shake();vibrate([50,30,70]);showToast('🩹 断尾求生！丢失 '+lost+' 节身体',1700);if(blocked)chooseEscapeDirection();updateUi();return}failOrRewind(title)}
+    function damageBoss(damage){if(!boss||performance.now()<boss.invulnUntil)return;damage+=mods.longPower*Math.floor(Math.max(0,snake.length-4)/10);if(performance.now()<timeStopUntil)damage++;boss.hp-=damage;boss.invulnUntil=performance.now()+350;burst(boss.x,boss.y,'#ff9a52',26);shake();vibrate(35);sound('hit');floatText('-'+damage,boss.x*CELL,boss.y*CELL,damage>1?'#fff27a':'#ffd06b');score+=Math.ceil(4*damage*getMultiplier());updateUi();if(boss.hp<=0)defeatBoss()}
+    function defeatBoss(){const old=boss;boss=null;bossKills++;score+=25;store.coins+=10;saveStore();poisonBalls=[];warnings=[];obstacles=[];burst(old.x,old.y,'#fff2a8',48);sound('level');vibrate([50,30,50,30,90]);chooseBossReward()}
+    function chooseBossReward(){transitioning=true;clearTimeout(timer);const rewards=[
+      {name:'烈焰延伸',desc:'喷火长度 +1 格',apply:()=>{mods.fireLength++;gainBuild('冰火')}},
+      {name:'寒冰核心',desc:'冰冻时间 +1 秒',apply:()=>{mods.freezeDuration+=1000;gainBuild('冰火')}},
+      {name:'轻装上阵',desc:'蛇身体减少 3 节',apply:()=>{trimSnake(3);gainBuild('短身')}},
+      {name:'水晶护盾',desc:'抵挡一次毒球或障碍伤害',apply:()=>shield++},
+      {name:'弱点识破',desc:'下一只 Boss 最大血量 -1',apply:()=>mods.bossHpReduction++}
+    ].sort(()=>Math.random()-.5).slice(0,3);faceEl.textContent='🏆';messageEl.textContent='Boss 奖励！';detailEl.textContent='选择一项永久保留到本局结束';modalExtra.innerHTML='<div class="upgrades">'+rewards.map((r,i)=>`<button class="upgrade" data-reward="${i}"><b>${r.name}</b><small>${r.desc}</small></button>`).join('')+'</div>';startBtn.style.display='none';overlay.classList.remove('hidden');modalExtra.querySelectorAll('.upgrade').forEach((b,i)=>b.onclick=()=>{rewards[i].apply();modalExtra.innerHTML='';startBtn.style.display='inline-block';overlay.classList.add('hidden');showToast('🎁 已获得：'+rewards[i].name);continueAfterBoss()})}
+    function continueAfterBoss(){if(mapIndex===0){const keptLength=snake.length;mapIndex=1;boardWrap.classList.add('sky');nextBossScore=Math.max(20,Math.floor(score)+8);snake=[{x:8,y:10},{x:7,y:10},{x:6,y:10},{x:5,y:10}];growSnake(Math.max(0,keptLength-4));prevSnake=snake.map(p=>({...p}));dir=nextDir={x:1,y:0};inputQueue=[];powerDrops=[];spawnFood();transitioning=false;lastStepAt=performance.now();scheduleTick();updateUi()}else{transitioning=false;finishRun(true)}}
+    function castFlame(x,y,facing,scale=1,shadow=false){const length=4+mods.fireLength,cells=[];for(let i=1;i<=length;i++){const cx=x+facing.x*i,cy=y+facing.y*i;cells.push({x:cx,y:cy});if(boss&&dist(cx,cy,boss.x,boss.y)<1.05){damageBoss((performance.now()<boss.freezeUntil?2:1)*scale);break}}flames.push({cells,shadow,expireAt:performance.now()+280})}
+    function firePower(type){
+      const count=type==='ice'?iceCharges:fireCharges;if(!playing||!boss||count<1||paused)return;
+      if(type==='ice'){iceCharges--;projectiles.push({type:'ice',x:snake[0].x+.5,y:snake[0].y+.5,vx:dir.x*9,vy:dir.y*9,life:2,controlScale:1});activeShadows().forEach(s=>projectiles.push({type:'ice',x:s.x,y:s.y,vx:s.dir.x*9,vy:s.dir.y*9,life:2,controlScale:.4,shadow:true}));showToast(activeShadows().length?'👻❄️ 分身同步冰冻（40%）':'❄️ 冰冻弹发射！',700)}
+      else{fireCharges--;firePauseUntil=performance.now()+200;castFlame(snake[0].x+.5,snake[0].y+.5,dir,1,false);activeShadows().forEach(s=>setTimeout(()=>{if(boss&&performance.now()<s.expireAt)castFlame(s.x,s.y,s.dir,.4,true)},380));showToast(activeShadows().length?'👻🔥 分身将复制喷火（40%）':'🔥 喷火！蛇头停顿 0.2 秒',700)}
+      sound('shoot');vibrate(18);updateUi()
+    }
+    function updateProjectiles(dt,now){for(const p of projectiles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;if(boss&&dist(p.x,p.y,boss.x,boss.y)<.9){p.life=0;const duration=mods.freezeDuration*(p.controlScale||1);boss.freezeUntil=Math.max(boss.freezeUntil,now+duration);boss.vx=boss.vy=0;burst(boss.x,boss.y,p.shadow?'#c8d2ff':'#bdefff',p.shadow?12:26);sound('hit');shake();showToast(p.shadow?'👻❄️ 分身冰冻 40% 时长':'❄️ Boss 冻住了！现在喷火伤害 ×2',1200)}}projectiles=projectiles.filter(p=>p.life>0&&p.x>=0&&p.y>=0&&p.x<SIZE&&p.y<SIZE)}
+    function useRewind(auto=false){if(!playing||rewinds<1||history.length<2)return false;rewinds--;const snap=history[Math.max(0,history.length-5)];snake=snap.snake.map(p=>({...p}));prevSnake=snap.prev.map(p=>({...p}));dir={...snap.dir};nextDir={...snap.nextDir};score=snap.score;food=snap.food?{...snap.food}:null;powerDrops=(snap.powers||[]).map(p=>({...p}));history=[];inputQueue=[];slowUntil=performance.now()+600;sound('rewind');vibrate([25,25,25]);burst(snake[0].x+.5,snake[0].y+.5,'#d5c6ff',30);showToast(auto?'⏪ 自动回溯救了你！':'⏪ 时间倒流！',1500);updateUi();lastStepAt=performance.now();return true}
+    function failOrRewind(title){if(useRewind(true))return;playing=false;clearTimeout(timer);slowUntil=performance.now()+300;sound('fail');shake();vibrate([80,40,120]);setTimeout(()=>finishRun(false,title),300)}
+    function finishRun(win=false,title='冒险结束'){
+      playing=false;clearTimeout(timer);updateBest();const earned=Math.max(1,Math.floor(score/12))+(win?20:0);store.coins+=earned;const rank=score>=150?'S':score>=90?'A':score>=45?'B':'C',gap=Math.max(0,store.best-Math.floor(score));store.runs.unshift({score:Math.floor(score),rank,time:Math.floor(elapsed),date:new Date().toLocaleDateString()});store.runs=store.runs.slice(0,10);
+      const unlocked=[];Object.entries(SKINS).forEach(([id,s])=>{if(!store.unlocked.includes(id)&&store.coins>=s.cost){store.unlocked.push(id);unlocked.push(s.name)}});if(maxCombo>=8&&!store.achievements.includes('combo8'))store.achievements.push('combo8');if(bossKills>=2&&!store.achievements.includes('boss2'))store.achievements.push('boss2');saveStore();fillSkins();
+      faceEl.textContent=win?'🏆':'🥺';messageEl.textContent=win?'天空恢复晴朗！':title;detailEl.innerHTML=gap?`距离最高分还差 <b>${gap}</b> 分<br>${unlocked.length?'解锁皮肤：'+unlocked.join('、'):rank==='C'?'路线熟悉后会更轻松！':'差一点就能拿到更高评级！'}`:`🎉 刷新历史最高分！${unlocked.length?'<br>解锁皮肤：'+unlocked.join('、'):''}`;
+      modalExtra.innerHTML=`<div class="stats"><div class="stat"><b>${Math.floor(score)}</b>本局得分</div><div class="stat"><b>${rank}</b>表现评级</div><div class="stat"><b>+${earned}</b>获得金币</div></div><p>最高连击 ${maxCombo} · 存活 ${Math.floor(elapsed)} 秒 · Boss ${bossKills}/2<br>成就 ${store.achievements.length}/2 · 历史最高 ${store.best}<br>最近记录 ${store.runs.slice(0,3).map(r=>r.score+'('+r.rank+')').join(' / ')}</p>`;
+      startBtn.style.display='inline-block';startBtn.textContent='立刻再来一局';overlay.classList.remove('hidden');updateUi()
+    }
+    function togglePause(){if(!playing)return;paused=!paused;if(paused){clearTimeout(timer);faceEl.textContent='😴';messageEl.textContent='休息一下';detailEl.textContent='按空格或按钮继续';modalExtra.innerHTML='';startBtn.style.display='inline-block';startBtn.textContent='继续';overlay.classList.remove('hidden')}else{overlay.classList.add('hidden');lastStepAt=performance.now();scheduleTick()}}
+    function normal(x,y){const l=Math.hypot(x,y)||1;return{x:x/l,y:y/l}}function dist(x1,y1,x2,y2){return Math.hypot(x1-x2,y1-y2)}
+    function burst(x,y,color,count){for(let i=0;i<count;i++)particles.push({x:x*CELL,y:y*CELL,vx:(Math.random()-.5)*5.5,vy:(Math.random()-.5)*5.5,color,life:1,size:2+Math.random()*4})}
+    function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+    function drawMap(now){const m=MAPS[mapIndex];for(let y=0;y<SIZE;y++)for(let x=0;x<SIZE;x++)rect(x*CELL,y*CELL,CELL+.4,CELL+.4,(x+y)%2?m.bg1:m.bg2);if(mapIndex===0){[[2,3],[16,4],[3,16],[15,15]].forEach(([x,y])=>{rect(x*CELL+10,y*CELL+7,4,11,'#ffe999');rect(x*CELL+6,y*CELL+10,12,4,'#fff')})}else{[[2,3,4],[11,5,5],[4,15,6],[14,13,4]].forEach(([x,y,w])=>{rect(x*CELL,y*CELL+8,w*CELL,8,'#f7fdff');rect((x+.6)*CELL,y*CELL,w*.55*CELL,11,'#fff')});for(let i=0;i<12;i++)rect((i*43+17)%480,(i*71+30)%480,3,3,'#fff5a8')}}
+    function sprite(x,y,paint){ctx.save();ctx.translate(x,y);paint();ctx.restore()}
+    function drawFood(){if(!food)return;const x=food.x*CELL,y=food.y*CELL,bob=Math.sin(performance.now()/150)*2;if(food.type==='gold')sprite(x,y+bob,()=>{rect(4,4,18,18,'#e6a72d');rect(7,2,12,22,'#ffd95a');rect(10,7,6,12,'#fff0a0')});else if(food.type==='clock')sprite(x,y+bob,()=>{rect(3,3,20,20,'#8769b5');rect(6,6,14,14,'#eee5ff');rect(12,8,3,7,'#665080');rect(12,12,7,3,'#665080')});else if(MAPS[mapIndex].food==='berry')sprite(x,y,()=>{rect(7,6,14,15,'#e84c6f');rect(4,9,20,10,'#e84c6f');rect(9,3,4,6,'#58a96c');rect(14,2,4,7,'#58a96c');rect(9,11,3,3,'#fff4ad')});else sprite(x,y,()=>{rect(9,2,6,20,'#ffd45f');rect(2,9,20,6,'#ffd45f');rect(5,5,14,14,'#ffe89a');rect(9,9,6,6,'#fff7c9')})}
+    function drawPowerDrop(){powerDrops.forEach((drop,i)=>{const x=drop.x*CELL,y=drop.y*CELL,bob=Math.sin(performance.now()/160+i)*2,t=drop.type;ctx.globalAlpha=.3;rect(x-7,y-7,38,38,t==='ice'?'#d9f8ff':t==='fire'?'#ffe0c5':t==='electric'?'#fff7a8':'#e4d8ff');ctx.globalAlpha=1;sprite(x-3,y-3+bob,()=>{if(t==='ice'){rect(10,1,8,27,'#9ee9ff');rect(2,10,27,10,'#c9f5ff');rect(11,8,7,10,'#fff')}else if(t==='fire'){rect(8,1,12,8,'#ffd15b');rect(4,7,21,19,'#f05f3d');rect(11,12,7,8,'#fff1a3')}else if(t==='electric'){rect(5,4,20,20,'#f3c52f');rect(13,2,6,12,'#fff58b');rect(8,12,14,6,'#fff58b');rect(10,18,6,9,'#e89c21')}else{rect(4,4,22,22,'#8d74c8');rect(8,8,14,14,'#e9e0ff');rect(13,9,3,7,'#665080');rect(13,14,7,3,'#665080')}})})}
+    function snakePoints(progress,now){const pts=[];for(let i=0;i<snake.length;i++){const to=snake[i],from=prevSnake[i]||to;let x=(from.x+(to.x-from.x)*progress+.5)*CELL,y=(from.y+(to.y-from.y)*progress+.5)*CELL;if(i>0){const wave=Math.sin(now/100-i*.72)*Math.min(CELL*.11,i*.4),ahead=snake[i-1],behind=snake[i+1]||snake[i],t=normal(ahead.x-behind.x,ahead.y-behind.y);x+=-t.y*wave;y+=t.x*wave}pts.push({x,y})}return pts}
+    function drawSnake(progress,now){const pts=snakePoints(progress,now),s=SKINS[skinName];ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();for(let i=pts.length-1;i>=0;i--){const p=pts[i];i===pts.length-1?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y)}ctx.strokeStyle=s.edge;ctx.lineWidth=CELL*.76;ctx.stroke();ctx.strokeStyle=s.a;ctx.lineWidth=CELL*.58;ctx.stroke();for(let i=pts.length-1;i>0;i--){const p=pts[i],tail=i/(pts.length-1),size=CELL*(.53-tail*.14);rect(p.x-size/2,p.y-size/2,size,size,i%2?s.b:s.a);if(i%2===0)rect(p.x-2,p.y-2,4,4,s.spot)}if(now<electricUntil)pts.forEach((p,i)=>{const spark=Math.sin(now/45+i*2)>0?1:-1;rect(p.x-10,p.y+spark*9,5,3,'#fff36b');rect(p.x+6,p.y-spark*8,4,3,'#fff')});drawHead(pts[0],s)}
+    function drawHead(p,s){sprite(p.x-CELL/2,p.y-CELL/2,()=>{rect(2,2,20,20,s.edge);rect(3,3,18,17,s.a);if(dir.x!==0){const f=dir.x>0?17:3;rect(f-2,5,5,5,'#3f354a');rect(f-2,15,5,5,'#3f354a');rect(f,10,4,3,s.nose)}else{const f=dir.y>0?17:3;rect(5,f-2,5,5,'#3f354a');rect(15,f-2,5,5,'#3f354a');rect(10,f,3,4,s.nose)}})}
+    function drawBoss(now){if(!boss)return;const x=boss.x*CELL,y=boss.y*CELL,frozen=now<boss.freezeUntil;ctx.save();ctx.translate(x,y);if(boss.type==='slime'){const q=1+Math.sin(now/150)*.06;ctx.scale(1/q,q);rect(-25,-19,50,39,'#b95d92');rect(-22,-22,44,40,'#f590bd');rect(-14,-10,8,9,'#433348');rect(7,-10,8,9,'#433348');rect(-5,4,11,5,'#d55487');rect(-13,-29,26,8,'#ffd46f')}else{ctx.rotate(Math.sin(now/240)*.08);rect(-25,-18,50,36,'#496b9b');rect(-18,-24,36,44,'#729bd0');rect(-25,-15,12,27,'#9ec2e8');rect(13,-15,12,27,'#9ec2e8');rect(-13,-10,10,12,'#fff');rect(4,-10,10,12,'#fff');rect(-9,-7,5,7,'#28374d');rect(7,-7,5,7,'#28374d');rect(-4,3,9,7,'#ffd25b')}if(frozen){ctx.globalAlpha=.58;rect(-29,-31,58,62,'#a9ecff');ctx.globalAlpha=1;rect(-22,-27,7,7,'#fff')}ctx.restore()}
+    function drawProjectiles(){projectiles.forEach(p=>{rect(p.x*CELL-8,p.y*CELL-8,16,16,'#8cdef5');rect(p.x*CELL-4,p.y*CELL-4,8,8,'#fff')});poisonBalls.forEach(p=>{rect(p.x*CELL-8,p.y*CELL-8,16,16,'#76508f');rect(p.x*CELL-4,p.y*CELL-4,8,8,'#b8f06b')})}
+    function drawHazards(now){
+      if(mods.poison>0){trail.forEach((p,i)=>{ctx.globalAlpha=Math.max(.05,.34-i*.012);rect(p.x*CELL-6,p.y*CELL-6,12,12,'#73c96b')});ctx.globalAlpha=1}
+      warnings.forEach(w=>{const pulse=.25+(Math.sin(now/90)+1)*.18;ctx.globalAlpha=pulse;rect(w.x*CELL+2,w.y*CELL+2,CELL-4,CELL-4,'#ff334f');ctx.globalAlpha=1;rect(w.x*CELL+9,w.y*CELL+5,6,14,'#fff');rect(w.x*CELL+9,w.y*CELL+21,6,3,'#fff')});
+      obstacles.forEach(o=>{const x=o.x*CELL,y=o.y*CELL;rect(x+2,y+2,20,20,'#6d536f');rect(x+5,y+5,14,14,'#94739a');rect(x+8,y+8,4,4,'#d8badc')});
+      flames.forEach(f=>f.cells.forEach((c,i)=>{const x=c.x*CELL,y=c.y*CELL,s=18-i*1.5;rect(x-s/2,y-s/2,s,s,f.shadow?'#8b93e8':'#f05a38');rect(x-s/4,y-s/4,s/2,s/2,f.shadow?'#e7e9ff':'#ffd65e')}))
+      tailBombs.forEach(b=>{const pulse=5+Math.abs(Math.sin((b.explodeAt-now)/90))*5;rect(b.x*CELL-pulse,b.y*CELL-pulse,pulse*2,pulse*2,b.scale<1?'#8d92d8':'#6b4b58');rect(b.x*CELL-3,b.y*CELL-13,6,8,'#ffdf62')});
+      shadows.forEach(s=>{ctx.globalAlpha=.55;rect(s.x*CELL-9,s.y*CELL-9,18,18,'#849cf0');rect(s.x*CELL-4,s.y*CELL-4,8,8,'#e8edff');if(now<s.electricUntil){rect(s.x*CELL-13,s.y*CELL-2,5,3,'#fff36b');rect(s.x*CELL+8,s.y*CELL+5,5,3,'#fff')}ctx.globalAlpha=1});
+      lightning.forEach(l=>{ctx.strokeStyle='#fff36b';ctx.lineWidth=5;ctx.beginPath();l.lines.forEach(line=>{ctx.moveTo(line.a.x*CELL,line.a.y*CELL);ctx.lineTo(line.b.x*CELL,line.b.y*CELL)});ctx.stroke();ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()})
+    }
+    function render(now){const slow=now<slowUntil?.25:1,dt=Math.min(2.2,(now-lastFrame)/16.67)*slow;lastFrame=now;particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.07*dt;p.life-=.035*dt});particles=particles.filter(p=>p.life>0);flames=flames.filter(f=>now<f.expireAt);lightning=lightning.filter(l=>now<l.expireAt);if(playing&&boss)updateBoss(dt/60,now);drawMap(now);drawHazards(now);drawFood();drawPowerDrop();drawProjectiles();const progress=playing&&!paused?Math.min(1,(now-lastStepAt)/currentDelay()):1;drawSnake(progress,now);drawBoss(now);particles.forEach(p=>{ctx.globalAlpha=Math.max(0,p.life);rect(p.x,p.y,p.size,p.size,p.color)});ctx.globalAlpha=1;requestAnimationFrame(render)}
+    const TUTORIAL=[
+      {tag:'01 · 核心目标',title:'蛇身是武器',text:'吃食物变长，用围圈、断尾和元素技能击败 Boss。',art:'battle'},
+      {tag:'02 · 元素能量',title:'颜色就是技能',text:'蓝果冰冻、红果喷火、黄球带电、紫果时停。Boss 战会持续刷新。',art:'energy'},
+      {tag:'03 · 带电冲撞',title:'5 秒麻痹窗口',text:'开启电球后整条蛇带电，用蛇头冲向 Boss，造成伤害并麻痹。',art:'electric'},
+      {tag:'04 · 身体资源',title:'断尾后快跑',text:'消耗 3 节尾巴留下炸弹，1.5 秒后爆炸。长身体是火力，也是保命资源。',art:'bomb'},
+      {tag:'05 · 影子分身',title:'设计你的下一步',text:'分身会复制激活后的移动与攻击，伤害和控制为本体的 40%。',art:'shadow'}
+    ];
+    function renderTutorial(){const p=TUTORIAL[tutorialPage];faceEl.style.display='none';messageEl.textContent=p.title;detailEl.textContent=p.text;modalExtra.innerHTML=`<span class="tutorial-tag">${p.tag}</span><canvas class="tutorial-art" id="tutorialArt" width="300" height="135"></canvas><div class="tutorial-nav"><button class="tutorial-prev" id="tutorialPrev" ${tutorialPage===0?'disabled':''}>上一页</button><span class="tutorial-dots">${TUTORIAL.map((_,i)=>i===tutorialPage?'●':'○').join('')}</span></div>`;startBtn.style.display='inline-block';startBtn.textContent=tutorialPage===TUTORIAL.length-1?'开始冒险':'下一页';const prev=$('#tutorialPrev');prev.onclick=()=>{if(tutorialPage>0){tutorialPage--;renderTutorial()}};drawTutorialArt($('#tutorialArt'),p.art)}
+    function drawTutorialArt(c,type){const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,300,135);const box=(a,b,w,h,color)=>{x.fillStyle=color;x.fillRect(a,b,w,h)};for(let yy=0;yy<9;yy++)for(let xx=0;xx<20;xx++)box(xx*15,yy*15,15,15,(xx+yy)%2?'#dff3df':'#d3ecd8');const snakeArt=(ox,oy,color='#ff83aa')=>{for(let i=0;i<6;i++){box(ox-i*16,oy,14,14,color);box(ox-i*16+4,oy+4,4,4,'#fff')}box(ox+2,oy-2,18,18,'#dc5e87');box(ox+14,oy+2,4,4,'#3f354a');box(ox+14,oy+11,4,4,'#3f354a')};const bossArt=(ox,oy)=>{box(ox,oy,42,42,'#f38fbb');box(ox+8,oy+11,7,8,'#443548');box(ox+27,oy+11,7,8,'#443548');box(ox+14,oy+29,14,5,'#d35387')};if(type==='battle'){snakeArt(118,70);bossArt(210,48);x.strokeStyle='#8bd06f';x.lineWidth=5;x.strokeRect(183,30,85,85)}if(type==='energy'){[['#83dcf5',45],['#f06a48',105],['#f3c52f',165],['#9274ca',225]].forEach(([color,px])=>{box(px,48,32,32,color);box(px+8,56,16,16,'#fff9')});snakeArt(145,98)}if(type==='electric'){snakeArt(120,72,'#ffd653');bossArt(220,48);x.strokeStyle='#fff';x.lineWidth=4;x.beginPath();x.moveTo(140,70);x.lineTo(164,52);x.lineTo(179,77);x.lineTo(202,58);x.stroke()}if(type==='bomb'){snakeArt(125,52);box(40,86,28,28,'#664b59');box(50,77,7,12,'#ffdf62');box(79,85,10,10,'#ff9d4f');box(88,75,15,15,'#ffd75e');box(100,91,12,12,'#f05a38')}if(type==='shadow'){snakeArt(120,45);x.globalAlpha=.5;snakeArt(120,90,'#8297e5');x.globalAlpha=1;bossArt(220,55);box(185,70,20,5,'#fff')}}
+    function advanceTutorial(){if(tutorialPage<TUTORIAL.length-1){tutorialPage++;renderTutorial()}else{tutorialDone=true;faceEl.style.display='block';startGame()}}
+    const keyMap={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+    window.addEventListener('keydown',e=>{if(keyMap[e.key]){e.preventDefault();queueDirection(...keyMap[e.key])}if(e.key==='e'||e.key==='E')firePower('ice');if(e.key==='f'||e.key==='F')firePower('fire');if(e.key==='t'||e.key==='T')useTimeStop();if(e.key==='q'||e.key==='Q')useElectric();if(e.key==='x'||e.key==='X')useTailBomb();if(e.key==='c'||e.key==='C')useShadow();if(e.key==='r'||e.key==='R')useRewind();if(e.code==='Space'){e.preventDefault();togglePause()}});
+    startBtn.onclick=()=>!tutorialDone?advanceTutorial():paused?togglePause():startGame();iceBtn.onpointerdown=e=>{e.preventDefault();firePower('ice')};fireBtn.onpointerdown=e=>{e.preventDefault();firePower('fire')};timeBtn.onpointerdown=e=>{e.preventDefault();useTimeStop()};electricBtn.onpointerdown=e=>{e.preventDefault();useElectric()};bombBtn.onpointerdown=e=>{e.preventDefault();useTailBomb()};shadowBtn.onpointerdown=e=>{e.preventDefault();useShadow()};
+    skinSelect.onchange=()=>{skinName=skinSelect.value;localStorage.setItem('berrySnakeSkin',skinName);faceEl.textContent=SKINS[skinName].emoji};difficultySelect.onchange=()=>{difficulty=difficultySelect.value;localStorage.setItem('berrySnakeDifficulty',difficulty);if(playing)scheduleTick()};
+    let joyId=null;function moveJoy(e){const r=joystick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=r.width*.32,scale=len>max?max/len:1;knob.style.transform=`translate(calc(-50% + ${dx*scale}px),calc(-50% + ${dy*scale}px))`;if(len>4){Math.abs(dx)>Math.abs(dy)?queueDirection(Math.sign(dx),0):queueDirection(0,Math.sign(dy))}}
+    joystick.onpointerdown=e=>{joyId=e.pointerId;joystick.setPointerCapture(e.pointerId);joystick.classList.add('active');moveJoy(e)};joystick.onpointermove=e=>{if(e.pointerId===joyId)moveJoy(e)};function releaseJoy(e){if(e.pointerId!==joyId)return;joyId=null;joystick.classList.remove('active');knob.style.transform='translate(-50%,-50%)'}joystick.onpointerup=releaseJoy;joystick.onpointercancel=releaseJoy;
+    let touch=null;canvas.onpointerdown=e=>touch={x:e.clientX,y:e.clientY};canvas.onpointerup=e=>{if(!touch)return;const dx=e.clientX-touch.x,dy=e.clientY-touch.y;touch=null;if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;Math.abs(dx)>Math.abs(dy)?queueDirection(Math.sign(dx),0):queueDirection(0,Math.sign(dy))};
+    window.addEventListener('blur',()=>{if(playing&&!paused)togglePause()});
+    resetGame();renderTutorial();lastFrame=performance.now();requestAnimationFrame(render);
+    window.__gameDebug=()=>({now:performance.now(),warnings:warnings.map(w=>({...w})),obstacles:obstacles.map(o=>({...o})),poison:poisonBalls.map(p=>({...p})),flames:flames.map(f=>({expireAt:f.expireAt,cells:f.cells.map(c=>({...c}))}))});
+    const testCase=new URLSearchParams(location.search).get('test');if(testCase){overlay.classList.add('hidden');playing=true;startedAt=performance.now();if(testCase==='boss'){spawnBoss()}if(testCase==='boss2'){mapIndex=1;boardWrap.classList.add('sky');spawnBoss()}if(testCase==='ice'){spawnBoss();boss.x=11;boss.y=10.5;iceCharges=1;firePower('ice')}if(testCase==='shoot'){spawnBoss();boss.x=11;boss.y=10.5;boss.freezeUntil=performance.now()+5000;fireCharges=1;firePower('fire')}if(testCase==='hazard'){spawnBoss();shootPoison();warnObstacles(performance.now())}if(testCase==='reward'){spawnBoss();boss.hp=1;damageBoss(1)}if(testCase==='selfpass'){food=null;powerDrop=null;snake=[{x:5,y:5},{x:5,y:6},{x:6,y:5},{x:6,y:6},{x:4,y:6}];prevSnake=snake.map(p=>({...p}));dir=nextDir={x:1,y:0};logicTick();paused=true}if(testCase==='bomb'){spawnBoss();growSnake(8);boss.x=snake[snake.length-1].x+.5;boss.y=snake[snake.length-1].y+.5;useTailBomb()}if(testCase==='shadow'){spawnBoss();growSnake(10);trail=[{x:8.5,y:10.5,time:performance.now()},{x:7.5,y:10.5,time:performance.now()-200},{x:6.5,y:10.5,time:performance.now()-400},{x:5.5,y:10.5,time:performance.now()-600},{x:4.5,y:10.5,time:performance.now()-800}];useShadow()}if(testCase==='electric'){spawnBoss();boss.x=10.5;boss.y=10.5;electricCharges=1;obstacles=[{x:12,y:10,expireAt:performance.now()+5000}];poisonBalls=[{x:14.5,y:10.5,vx:0,vy:0,life:5}];useElectric()}if(testCase==='time'){spawnBoss();timeCharges=1;useTimeStop()}if(testCase==='enclose'){spawnBoss();boss.x=10.5;boss.y=10.5;snake=[{x:8,y:8},{x:9,y:8},{x:10,y:8},{x:11,y:8},{x:12,y:8},{x:12,y:9},{x:12,y:10},{x:12,y:11},{x:12,y:12},{x:11,y:12},{x:10,y:12},{x:9,y:12},{x:8,y:12},{x:8,y:11},{x:8,y:10},{x:8,y:9}];prevSnake=snake.map(p=>({...p}));checkEnclosure()}if(testCase==='risk'){spawnBoss();growSnake(10);hitPlayer('测试伤害')}if(testCase==='poisonTrail'){spawnBoss();mods.poison=1;gainBuild('毒雾');trail=[{x:boss.x,y:boss.y,time:performance.now()}];applyPoisonTrail(performance.now())}if(testCase==='upgrade'){foodCount=4;chooseUpgrade()}if(testCase==='end'){score=77;maxCombo=8;elapsed=52;finishRun(false)}updateUi()}
+    if(testCase==='electricHit'){overlay.classList.add('hidden');playing=true;startedAt=performance.now();spawnBoss();boss.x=snake[0].x+.5;boss.y=snake[0].y+.5;electricCharges=1;useElectric();updateUi()}
+    if(testCase==='shadowCopy'){overlay.classList.add('hidden');playing=true;startedAt=performance.now();spawnBoss();growSnake(10);useShadow();boss.x=11;boss.y=10.5;fireCharges=1;firePower('fire');updateUi()}
+  </script>
+
+
+</body><div id="codex-browser-sidebar-comments-root" style="position: fixed; inset: 0px; pointer-events: none; z-index: 2147483647;"></div></html>
